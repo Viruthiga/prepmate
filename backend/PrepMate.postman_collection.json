@@ -1,0 +1,235 @@
+{
+  "info": {
+    "name": "PrepMate API (v1)",
+    "description": "Complete REST API collection for PrepMate – AI-Powered Placement Preparation Platform.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api/v1" },
+    { "key": "token", "value": "" },
+    { "key": "attemptId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register Student",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Ananya Rao\",\n  \"email\": \"ananya@example.com\",\n  \"password\": \"Placement123\",\n  \"confirmPassword\": \"Placement123\",\n  \"college\": \"Sample Institute of Technology\",\n  \"degree\": \"B.Tech\",\n  \"department\": \"CSE\",\n  \"graduationYear\": 2027\n}"
+            }
+          }
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.token) { pm.collectionVariables.set('token', json.token); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"ananya@example.com\",\n  \"password\": \"Placement123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Current User",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/auth/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dashboard & Analytics",
+      "item": [
+        {
+          "name": "Get Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/dashboard"
+          }
+        },
+        {
+          "name": "Update Profile",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/profile",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"department\": \"Computer Science and Engineering\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Aptitude & Practice",
+      "item": [
+        {
+          "name": "List Aptitude Questions (No Answers)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/questions?category=quantitative&difficulty=easy"
+          }
+        },
+        {
+          "name": "Submit Practice Attempt",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/practice/attempts/quant-01",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"selected\": 1,\n  \"secondsTaken\": 22\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Companies & Mock Tests",
+      "item": [
+        {
+          "name": "List Companies",
+          "request": { "method": "GET", "url": "{{baseUrl}}/companies" }
+        },
+        {
+          "name": "List Tests",
+          "request": { "method": "GET", "url": "{{baseUrl}}/tests" }
+        },
+        {
+          "name": "Start Mock Test Attempt",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.attemptId) { pm.collectionVariables.set('attemptId', json.attemptId); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/tests/aptitude-sprint/attempts"
+          }
+        },
+        {
+          "name": "Submit Mock Test",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/tests/aptitude-sprint/submissions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"attemptId\": \"{{attemptId}}\",\n  \"answers\": { \"quant-01\": 1, \"quant-02\": 2 },\n  \"timeTakenSeconds\": 120\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "AI Career Assistant (Gemini)",
+      "item": [
+        {
+          "name": "AI Aptitude Hint",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/ai/aptitude-help",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"questionId\": \"quant-01\",\n  \"mode\": \"hint\"\n}"
+            }
+          }
+        },
+        {
+          "name": "AI Resume Review",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/ai/resume-review",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"targetRole\": \"Graduate Software Engineer\",\n  \"resume\": {\n    \"personal\": { \"fullName\": \"Ananya Rao\", \"headline\": \"CSE Student\" },\n    \"skills\": [{ \"group\": \"Languages\", \"items\": \"Java, Python, SQL\" }]\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "AI Interview Coach",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/ai/interview-coach",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"hr\",\n  \"question\": \"Tell me about yourself.\",\n  \"studentAnswer\": \"I am a final-year CSE student interested in web development.\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "Admin Summary",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/admin/summary"
+          }
+        },
+        {
+          "name": "List Students",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/admin/users"
+          }
+        }
+      ]
+    }
+  ]
+}
