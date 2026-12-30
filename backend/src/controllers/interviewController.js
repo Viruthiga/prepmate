@@ -50,6 +50,14 @@ export async function listInterviewQuestions(req, res) {
 }
 
 /**
+ * GET /api/v1/interviews/:id
+ */
+export async function getInterviewQuestion(req, res) {
+  const item = await findInterviewQuestion(req.params.id);
+  return res.json(mapInterviewQuestion(item));
+}
+
+/**
  * GET /api/v1/interview-questions/saved
  */
 export async function getSavedInterviewQuestions(req, res) {

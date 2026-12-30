@@ -24,6 +24,8 @@ export async function updateProfile(req, res) {
   if (req.body.collegeName !== undefined) updates.college_name = req.body.collegeName.trim();
   if (req.body.degree !== undefined) updates.degree = req.body.degree.trim();
   if (req.body.department !== undefined) updates.department = req.body.department.trim();
+  if (req.body.phone !== undefined) updates.phone = req.body.phone.trim();
+  if (req.body.avatarUrl !== undefined) updates.avatar_url = req.body.avatarUrl;
   if (req.body.graduationYear !== undefined) {
     updates.graduation_year = Number(req.body.graduationYear);
   }

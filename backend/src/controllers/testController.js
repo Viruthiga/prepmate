@@ -261,3 +261,123 @@ export async function submitTest(req, res) {
     review: graded.review,
   });
 }
+
+/**
+ * GET /api/v1/attempts/:id
+ * Returns in-progress attempt state + questions (without correct answers).
+ */
+export async function getAttempt(req, res) {
+  const { id } = req.params;
+  if (!isUuid(id)) {
+    throw new HttpError(404, "Test attempt not found.", { code: "NOT_FOUND" });
+  }
+
+  const { data: attempt, error } = await supabaseAdmin
+    .from("test_attempts")
+    .select("*, tests(*, companies(slug))")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (error || !attempt) {
+    throw new HttpError(404, "Test attempt not found.", { code: "NOT_FOUND" });
+  }
+  if (attempt.user_id !== req.user.id && req.user.role !== "admin") {
+    throw new HttpError(403, "You do not own this test attempt.", { code: "FORBIDDEN" });
+  }
+
+  const items = await fetchOrderedTestQuestions(attempt.test_id, false);
+  const nowMs = Date.now();
+  const expiresMs = attempt.expires_at ? new Date(attempt.expires_at).getTime() : nowMs;
+  const remainingSeconds = Math.max(0, Math.floor((expiresMs - nowMs) / 1000));
+
+  return res.json({
+    attemptId: attempt.id,
+    status: attempt.status,
+    startedAt: attempt.started_at,
+    expiresAt: attempt.expires_at,
+    remainingSeconds,
+    answers: attempt.draft_answers ?? {},
+    test: mapTestSummary(attempt.tests, attempt.tests?.companies?.slug),
+    questions: items.map(({ question }) => mapPublicQuestion(question)),
+  });
+}
+
+/**
+ * PUT /api/v1/attempts/:id/answers
+ * Saves draft answers for an in-progress attempt owned by the authenticated student.
+ */
+export async function saveAttemptAnswers(req, res) {
+  const { id } = req.params;
+  if (!isUuid(id)) {
+    throw new HttpError(404, "Test attempt not found.", { code: "NOT_FOUND" });
+  }
+
+  const { data: attempt, error } = await supabaseAdmin
+    .from("test_attempts")
+    .select("id, user_id, status, expires_at")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (error || !attempt) {
+    throw new HttpError(404, "Test attempt not found.", { code: "NOT_FOUND" });
+  }
+  if (attempt.user_id !== req.user.id) {
+    throw new HttpError(403, "You do not own this test attempt.", { code: "FORBIDDEN" });
+  }
+  if (attempt.status !== "in_progress") {
+    throw new HttpError(409, "Cannot modify a submitted test attempt.", {
+      code: "ALREADY_SUBMITTED",
+    });
+  }
+
+  const { answers = {} } = req.body;
+  const { data: updated, error: updateError } = await supabaseAdmin
+    .from("test_attempts")
+    .update({ draft_answers: answers })
+    .eq("id", attempt.id)
+    .eq("status", "in_progress")
+    .select("id, draft_answers")
+    .maybeSingle();
+
+  if (updateError || !updated) {
+    throw new HttpError(409, "Could not save draft answers.", { code: "SAVE_FAILED" });
+  }
+
+  return res.json({
+    attemptId: updated.id,
+    saved: true,
+    answers: updated.draft_answers ?? {},
+  });
+}
+
+/**
+ * POST /api/v1/attempts/:id/submit
+ * Submits an attempt directly by attemptId.
+ */
+export async function submitAttemptById(req, res) {
+  const { id } = req.params;
+  if (!isUuid(id)) {
+    throw new HttpError(404, "Test attempt not found.", { code: "NOT_FOUND" });
+  }
+
+  const { data: attempt, error } = await supabaseAdmin
+    .from("test_attempts")
+    .select("id, test_id, draft_answers")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (error || !attempt) {
+    throw new HttpError(404, "Test attempt not found.", { code: "NOT_FOUND" });
+  }
+
+  req.params.id = attempt.test_id;
+  req.body = {
+    ...req.body,
+    attemptId: attempt.id,
+    answers:
+      req.body.answers && Object.keys(req.body.answers).length > 0
+        ? req.body.answers
+        : (attempt.draft_answers ?? {}),
+  };
+  return submitTest(req, res);
+}

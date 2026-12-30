@@ -27,10 +27,22 @@ const interviewCoachSchema = z.object({
   company: z.string().trim().max(80).optional().default(""),
 });
 
+const studyPlanSchema = z.object({
+  weakTopics: z.array(z.string().trim().min(1)).max(15).optional().default([]),
+  targetRole: z.string().trim().max(120).optional().default("Software Engineer"),
+  hoursPerDay: z.coerce.number().min(0.5).max(16).optional().default(2),
+  goal: z.string().trim().max(500).optional().default(""),
+});
+
 router.use("/ai", requireAuth, aiLimiter);
 
 router.post(
   "/ai/aptitude-help",
+  validate(aptitudeHelpSchema),
+  asyncHandler(aiController.aptitudeHelp),
+);
+router.post(
+  "/ai/aptitude-assistant",
   validate(aptitudeHelpSchema),
   asyncHandler(aiController.aptitudeHelp),
 );
@@ -40,9 +52,26 @@ router.post(
   asyncHandler(aiController.resumeReview),
 );
 router.post(
+  "/ai/resume-analysis",
+  validate(resumeReviewSchema),
+  asyncHandler(aiController.resumeReview),
+);
+router.post(
   "/ai/interview-coach",
   validate(interviewCoachSchema),
   asyncHandler(aiController.interviewCoach),
 );
+router.post(
+  "/ai/interview-assistant",
+  validate(interviewCoachSchema),
+  asyncHandler(aiController.interviewCoach),
+);
+router.post(
+  "/ai/study-plan",
+  validate(studyPlanSchema),
+  asyncHandler(aiController.studyPlan),
+);
+router.get("/ai/conversations", asyncHandler(aiController.listConversations));
+router.get("/ai/conversations/:id", asyncHandler(aiController.getConversation));
 
 export default router;

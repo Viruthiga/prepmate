@@ -27,4 +27,23 @@ router.post(
 router.get("/results", optionalAuth, asyncHandler(resultController.listResults));
 router.get("/results/:id", requireAuth, asyncHandler(resultController.getResult));
 
+// RESTful attempt endpoints
+const draftAnswersSchema = z.object({
+  answers: z.record(z.string(), z.union([z.number().int().min(0).max(10), z.null()])).default({}),
+});
+router.get("/attempts/history", requireAuth, asyncHandler(resultController.listResults));
+router.get("/attempts/:id", requireAuth, asyncHandler(testController.getAttempt));
+router.put(
+  "/attempts/:id/answers",
+  requireAuth,
+  validate(draftAnswersSchema),
+  asyncHandler(testController.saveAttemptAnswers),
+);
+router.post(
+  "/attempts/:id/submit",
+  requireAuth,
+  validate(submissionSchema),
+  asyncHandler(testController.submitAttemptById),
+);
+
 export default router;

@@ -14,6 +14,8 @@ export function mapProfile(row) {
     degree: row.degree,
     department: row.department ?? "",
     graduationYear: row.graduation_year,
+    phone: row.phone ?? "",
+    avatarUrl: row.avatar_url ?? null,
     status: row.status,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -33,6 +35,7 @@ export function mapPublicQuestion(row) {
     companies: row.company_slugs ?? [],
     ...(row.data_table ? { table: row.data_table } : {}),
     isIllustrative: row.is_illustrative ?? true,
+    isActive: row.is_active ?? true,
   };
 }
 
@@ -59,6 +62,8 @@ export function mapCompany(row) {
     skills: row.skills ?? [],
     focus: row.focus_topics ?? [],
     logoUrl: row.logo_url ?? null,
+    website: row.website ?? "",
+    isActive: row.is_active ?? true,
   };
 }
 

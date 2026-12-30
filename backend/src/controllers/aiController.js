@@ -124,3 +124,87 @@ export async function interviewCoach(req, res) {
 
   return res.json({ reply });
 }
+
+/**
+ * POST /api/v1/ai/study-plan
+ * Creates a weekly placement preparation plan based on student weak topics & target role.
+ */
+export async function studyPlan(req, res) {
+  const { weakTopics = [], targetRole = "Software Engineer", hoursPerDay = 2, goal = "" } = req.body;
+
+  const systemInstruction = [
+    "You are PrepMate's placement study planner for college students.",
+    "Create a realistic, actionable 7-day study plan tailored to the student's weak topics and available daily hours.",
+    "Never guarantee job offers or placement outcomes.",
+    "Format clearly with Day 1 through Day 7, key topics, and practice milestones.",
+  ].join("\n");
+
+  const prompt = [
+    `Target role: ${targetRole}`,
+    `Available study time: ${hoursPerDay} hours/day`,
+    weakTopics.length ? `Weak topics to prioritize: ${weakTopics.join(", ")}` : "",
+    goal ? `Student goal: ${goal}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  const reply = await generateWithGemini({
+    systemInstruction,
+    prompt,
+    userId: req.user.id,
+    feature: "study_plan",
+    title: `Study Plan: ${targetRole}`,
+  });
+
+  return res.json({ reply });
+}
+
+/**
+ * GET /api/v1/ai/conversations
+ */
+export async function listConversations(req, res) {
+  const { data, error } = await supabaseAdmin
+    .from("ai_conversations")
+    .select("id, feature, title, created_at, updated_at")
+    .eq("user_id", req.user.id)
+    .order("updated_at", { ascending: false })
+    .limit(20);
+
+  if (error) {
+    throw new HttpError(500, "Could not load AI conversations.", { code: "DB_ERROR" });
+  }
+  return res.json(data ?? []);
+}
+
+/**
+ * GET /api/v1/ai/conversations/:id
+ */
+export async function getConversation(req, res) {
+  const { id } = req.params;
+  if (!isUuid(id)) {
+    throw new HttpError(404, "Conversation not found.", { code: "NOT_FOUND" });
+  }
+
+  const { data: conv, error } = await supabaseAdmin
+    .from("ai_conversations")
+    .select("*")
+    .eq("id", id)
+    .eq("user_id", req.user.id)
+    .maybeSingle();
+
+  if (error || !conv) {
+    throw new HttpError(404, "Conversation not found.", { code: "NOT_FOUND" });
+  }
+
+  const { data: messages } = await supabaseAdmin
+    .from("ai_messages")
+    .select("id, role, message, created_at")
+    .eq("conversation_id", conv.id)
+    .eq("user_id", req.user.id)
+    .order("created_at", { ascending: true });
+
+  return res.json({
+    ...conv,
+    messages: messages ?? [],
+  });
+}

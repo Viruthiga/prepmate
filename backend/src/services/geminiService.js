@@ -16,11 +16,54 @@ async function logAiUsage(userId, feature) {
   }
 }
 
+async function saveAiConversation({ userId, feature, title, userPrompt, assistantReply, conversationId }) {
+  if (!userId) return null;
+  try {
+    let convId = conversationId ?? null;
+    if (!convId) {
+      const { data: conv } = await supabaseAdmin
+        .from("ai_conversations")
+        .insert({
+          user_id: userId,
+          feature,
+          title: (title || "PrepMate AI Session").slice(0, 120),
+        })
+        .select("id")
+        .maybeSingle();
+      convId = conv?.id ?? null;
+    } else {
+      await supabaseAdmin
+        .from("ai_conversations")
+        .update({ updated_at: new Date().toISOString() })
+        .eq("id", convId)
+        .eq("user_id", userId);
+    }
+
+    if (convId) {
+      await supabaseAdmin.from("ai_messages").insert([
+        { conversation_id: convId, user_id: userId, role: "user", message: userPrompt },
+        { conversation_id: convId, user_id: userId, role: "assistant", message: assistantReply },
+      ]);
+    }
+    return convId;
+  } catch (err) {
+    console.warn("[ai_conversations] Failed to save conversation:", err?.message ?? err);
+    return null;
+  }
+}
+
 /**
  * Reusable Google Gemini REST client.
  * Uses GEMINI_API_KEY strictly on the backend — never exposed to the browser.
  */
-export async function generateWithGemini({ systemInstruction, prompt, userId, feature }) {
+export async function generateWithGemini({
+  systemInstruction,
+  prompt,
+  userId,
+  feature,
+  title,
+  conversationId,
+}) {
   if (!env.GEMINI_API_KEY) {
     throw new HttpError(
       503,
@@ -83,5 +126,13 @@ export async function generateWithGemini({ systemInstruction, prompt, userId, fe
   }
 
   await logAiUsage(userId, feature);
+  await saveAiConversation({
+    userId,
+    feature,
+    title,
+    userPrompt: prompt,
+    assistantReply: text,
+    conversationId,
+  });
   return text;
 }

@@ -13,6 +13,14 @@ const submitAttemptSchema = z.object({
 });
 
 router.get("/questions", asyncHandler(aptitudeController.listQuestions));
+router.get("/questions/categories", asyncHandler(aptitudeController.getCategories));
+router.get("/questions/:id", asyncHandler(aptitudeController.getQuestion));
+router.post(
+  "/questions/:questionId/answer",
+  optionalAuth,
+  validate(submitAttemptSchema),
+  asyncHandler(aptitudeController.submitPracticeAttempt),
+);
 router.get("/practice/attempts", optionalAuth, asyncHandler(aptitudeController.getPracticeAttempts));
 router.put(
   "/practice/attempts/:questionId",

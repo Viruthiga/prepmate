@@ -79,19 +79,25 @@ async function syncTestQuestions(testId, questionIdentifiers = []) {
 // =============================================================================
 
 export async function getSummary(_req, res) {
-  const [studentsRes, questionsRes, testsRes, profilesRes] = await Promise.all([
-    supabaseAdmin
-      .from("profiles")
-      .select("id", { count: "exact", head: true })
-      .eq("role", "student"),
-    supabaseAdmin.from("questions").select("id", { count: "exact", head: true }),
-    supabaseAdmin.from("tests").select("id", { count: "exact", head: true }),
-    supabaseAdmin
-      .from("profiles")
-      .select("created_at")
-      .eq("role", "student")
-      .order("created_at", { ascending: true }),
-  ]);
+  const [studentsRes, questionsRes, testsRes, companiesRes, attemptsRes, profilesRes] =
+    await Promise.all([
+      supabaseAdmin
+        .from("profiles")
+        .select("id", { count: "exact", head: true })
+        .eq("role", "student"),
+      supabaseAdmin.from("questions").select("id", { count: "exact", head: true }),
+      supabaseAdmin.from("tests").select("id", { count: "exact", head: true }),
+      supabaseAdmin.from("companies").select("id", { count: "exact", head: true }),
+      supabaseAdmin
+        .from("test_attempts")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "submitted"),
+      supabaseAdmin
+        .from("profiles")
+        .select("created_at")
+        .eq("role", "student")
+        .order("created_at", { ascending: true }),
+    ]);
 
   const monthFmt = new Intl.DateTimeFormat("en-IN", { month: "short", year: "2-digit" });
   const buckets = new Map();
@@ -104,6 +110,8 @@ export async function getSummary(_req, res) {
     totalStudents: studentsRes.count ?? 0,
     totalQuestions: questionsRes.count ?? 0,
     totalTests: testsRes.count ?? 0,
+    totalCompanies: companiesRes.count ?? 0,
+    totalAttempts: attemptsRes.count ?? 0,
     registrations: [...buckets.entries()].map(([month, count]) => ({ month, count })),
   });
 }
@@ -206,6 +214,37 @@ export async function createQuestion(req, res) {
     });
   }
   return res.status(201).json(mapAdminQuestion(data));
+}
+
+export async function bulkImportQuestions(req, res) {
+  const items = req.body.questions ?? [];
+  const rows = items.map((body) => ({
+    slug: makeSlug("q", body.topic),
+    question_text: body.text.trim(),
+    options: body.options,
+    correct_answer: Number(body.answer),
+    explanation: body.explanation.trim(),
+    category: body.category,
+    topic: body.topic.trim(),
+    difficulty: body.difficulty,
+    marks: Number(body.marks ?? 1),
+    company_slugs: body.companies ?? [],
+    data_table: body.table ?? null,
+    is_illustrative: body.isIllustrative ?? true,
+    is_active: true,
+  }));
+
+  const { data, error } = await supabaseAdmin.from("questions").insert(rows).select("*");
+  if (error) {
+    throw new HttpError(400, error.message || "Could not bulk import questions.", {
+      code: "BULK_IMPORT_FAILED",
+    });
+  }
+
+  return res.status(201).json({
+    importedCount: (data ?? []).length,
+    questions: (data ?? []).map(mapAdminQuestion),
+  });
 }
 
 export async function updateQuestion(req, res) {

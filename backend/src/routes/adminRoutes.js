@@ -77,6 +77,7 @@ const interviewSchema = z.object({
 
 // Overview & Students
 router.get("/admin/summary", asyncHandler(adminController.getSummary));
+router.get("/admin/dashboard", asyncHandler(adminController.getSummary));
 router.get("/admin/users", asyncHandler(adminController.listUsers));
 router.patch(
   "/admin/users/:id",
@@ -91,6 +92,11 @@ router.post(
   "/admin/questions",
   validate(questionSchema),
   asyncHandler(adminController.createQuestion),
+);
+router.post(
+  "/admin/questions/bulk",
+  validate(z.object({ questions: z.array(questionSchema).min(1).max(100) })),
+  asyncHandler(adminController.bulkImportQuestions),
 );
 router.put(
   "/admin/questions/:id",

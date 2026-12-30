@@ -40,3 +40,31 @@ export async function getAnalyticsActivities(req, res) {
   const dashboard = await buildStudentDashboard(req.user);
   return res.json(dashboard.summary.recentActivities);
 }
+
+/**
+ * GET /api/v1/analytics/performance
+ */
+export async function getAnalyticsPerformance(req, res) {
+  const dashboard = await buildStudentDashboard(req.user);
+  return res.json({
+    summary: dashboard.summary,
+    testResults: dashboard.testResults,
+    dailyActivity: dashboard.dailyActivity,
+  });
+}
+
+/**
+ * GET /api/v1/analytics/weak-topics
+ */
+export async function getWeakTopics(req, res) {
+  const dashboard = await buildStudentDashboard(req.user);
+  const weakTopics = (dashboard.topicStats ?? [])
+    .map((t) => ({
+      ...t,
+      accuracy: t.solved > 0 ? Math.round((t.correct / t.solved) * 100) : 0,
+    }))
+    .filter((t) => t.solved > 0 && t.accuracy < 70)
+    .sort((a, b) => a.accuracy - b.accuracy);
+
+  return res.json(weakTopics);
+}

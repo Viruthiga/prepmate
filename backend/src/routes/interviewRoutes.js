@@ -22,4 +22,23 @@ router.delete(
   asyncHandler(interviewController.removeSavedInterviewQuestion),
 );
 
+// RESTful aliases
+router.get("/interviews", asyncHandler(interviewController.listInterviewQuestions));
+router.get(
+  "/interviews/bookmarks",
+  optionalAuth,
+  asyncHandler(interviewController.getSavedInterviewQuestions),
+);
+router.get("/interviews/:id", asyncHandler(interviewController.getInterviewQuestion));
+router.post(
+  "/interviews/:id/bookmark",
+  requireAuth,
+  asyncHandler(interviewController.saveInterviewQuestion),
+);
+router.delete(
+  "/interviews/:id/bookmark",
+  requireAuth,
+  asyncHandler(interviewController.removeSavedInterviewQuestion),
+);
+
 export default router;

@@ -55,6 +55,50 @@ export async function listQuestions(req, res) {
 }
 
 /**
+ * GET /api/v1/questions/categories
+ * Returns available question categories with active question counts.
+ */
+export async function getCategories(_req, res) {
+  const { data, error } = await supabaseAdmin
+    .from("public_questions")
+    .select("category");
+
+  if (error) {
+    throw new HttpError(500, "Could not load question categories.", { code: "DB_ERROR" });
+  }
+
+  const counts = new Map();
+  for (const row of data ?? []) {
+    counts.set(row.category, (counts.get(row.category) ?? 0) + 1);
+  }
+
+  const labels = {
+    quantitative: "Quantitative Aptitude",
+    logical: "Logical Reasoning",
+    verbal: "Verbal Ability",
+    "data-interpretation": "Data Interpretation",
+    technical: "Technical",
+  };
+
+  return res.json(
+    Object.entries(labels).map(([id, name]) => ({
+      id,
+      name,
+      count: counts.get(id) ?? 0,
+    })),
+  );
+}
+
+/**
+ * GET /api/v1/questions/:id
+ * Returns one question WITHOUT correct_answer or explanation.
+ */
+export async function getQuestion(req, res) {
+  const question = await findQuestionByIdOrSlug(req.params.id, false);
+  return res.json(mapPublicQuestion(question));
+}
+
+/**
  * GET /api/v1/practice/attempts
  * Returns { [questionSlug]: { selected, correct, correctIndex, explanation, secondsTaken } }.
  * Returns empty object for anonymous visitors so public practice pages load smoothly.
